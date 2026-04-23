@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ControlFi — Financial Decision Engine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ── Reset ── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --ob:#07070f; --void:#0b0b17; --deep:#10101e; --surf:#151526;
+  --elev:#1b1b2e; --rim:#222238; --rim2:#2c2c48; --rim3:#383860;
+  --gold:#c9a96e; --gold-l:#e8c98a; --gold-d:rgba(201,169,110,.10);
+  --gold-g:rgba(201,169,110,.05);
+  --mint:#3dffc0; --mint-d:rgba(61,255,192,.09);
+  --red:#ff4b6e;  --red-d:rgba(255,75,110,.09);
+  --amb:#ffb347;  --amb-d:rgba(255,179,71,.09);
+  --az:#5b9cf6;   --az-d:rgba(91,156,246,.09);
+  --lav:#a78bfa;  --lav-d:rgba(167,139,250,.09);
+  --t1:#eeeef8; --t2:#9898b8; --t3:#55556a; --t4:#32324a;
+  --r1:8px; --r2:14px; --r3:20px; --r4:28px;
+}
+html{font-size:15px;scroll-behavior:smooth;}
+body{background:var(--ob);color:var(--t1);font-family:'Geist',system-ui,sans-serif;overflow-x:hidden;min-height:100vh;}
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.04'/%3E%3C/svg%3E");pointer-events:none;z-index:9999;opacity:.35;}
+.serif{font-family:'Instrument Serif',Georgia,serif;}
+.mono{font-family:'Geist Mono',monospace;}
+
+/* ── App Shell ── */
+.shell{display:flex;min-height:100vh;max-width:1520px;margin:0 auto;}
+
+/* ── Sidebar ── */
+.sidebar{width:68px;background:var(--void);border-right:1px solid var(--rim);display:flex;flex-direction:column;align-items:center;padding:24px 0;position:sticky;top:0;height:100vh;gap:6px;flex-shrink:0;}
+.logo{width:36px;height:36px;background:linear-gradient(135deg,var(--gold),var(--gold-l));border-radius:10px;display:flex;align-items:center;justify-content:center;font-family:'Instrument Serif',serif;font-size:17px;color:var(--ob);font-style:italic;margin-bottom:18px;box-shadow:0 4px 18px rgba(201,169,110,.28);}
+.ni{width:42px;height:42px;border-radius:var(--r1);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .2s;color:var(--t3);position:relative;}
+.ni:hover{background:var(--elev);color:var(--t2);}
+.ni.on{background:var(--gold-d);color:var(--gold);}
+.ni.on::before{content:'';position:absolute;left:-1px;top:50%;transform:translateY(-50%);width:2px;height:18px;background:var(--gold);border-radius:0 2px 2px 0;}
+.ni svg{width:17px;height:17px;}
+.ssp{flex:1;}
+
+/* ── Main Grid ── */
+.main{flex:1;display:grid;grid-template-columns:1fr 360px;grid-template-rows:60px 1fr;min-height:100vh;overflow:hidden;}
+
+/* ── Topbar ── */
+.topbar{grid-column:1/-1;border-bottom:1px solid var(--rim);background:var(--void);display:flex;align-items:center;padding:0 28px;gap:14px;}
+.brand{font-family:'Instrument Serif',serif;font-size:19px;letter-spacing:.02em;}
+.brand span{color:var(--gold);font-style:italic;}
+.tdiv{width:1px;height:18px;background:var(--rim);}
+.tpage{font-size:12px;color:var(--t3);font-weight:500;}
+.tr{margin-left:auto;display:flex;align-items:center;gap:10px;}
+.tscore{display:flex;align-items:center;gap:8px;background:var(--elev);border:1px solid var(--rim);border-radius:99px;padding:5px 12px 5px 6px;}
+.sring{width:26px;height:26px;position:relative;flex-shrink:0;}
+.sring svg{transform:rotate(-90deg);}
+.sring-val{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;color:var(--mint);}
+.slabel{font-size:11px;color:var(--t2);}
+.sval{font-size:12px;color:var(--mint);font-weight:600;}
+.av{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#5b9cf6,#a78bfa);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;border:1.5px solid var(--rim2);}
+.icoBtn{width:34px;height:34px;background:var(--elev);border:1px solid var(--rim);border-radius:var(--r1);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--t3);transition:all .2s;}
+.icoBtn:hover{color:var(--t2);border-color:var(--rim2);}
+
+/* ── Tabs ── */
+.tabs{display:flex;gap:2px;background:var(--elev);border:1px solid var(--rim);border-radius:var(--r1);padding:3px;}
+.tab{padding:5px 14px;border-radius:6px;font-size:12px;font-weight:500;color:var(--t3);cursor:pointer;transition:all .2s;white-space:nowrap;}
+.tab.on{background:var(--surf);color:var(--t1);box-shadow:0 1px 4px rgba(0,0,0,.3);}
+
+/* ── Content ── */
+.content{padding:26px 28px;overflow-y:auto;display:flex;flex-direction:column;gap:20px;background:var(--ob);}
+.rpanel{border-left:1px solid var(--rim);background:var(--void);overflow-y:auto;display:flex;flex-direction:column;}
+
+/* ── Section ── */
+.sh{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px;}
+.st{font-size:10px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--t3);}
+.sa{font-size:12px;color:var(--gold);cursor:pointer;font-weight:500;opacity:.8;transition:opacity .2s;}
+.sa:hover{opacity:1;}
+
+/* ── KPI Row ── */
+.krow{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+.kcard{background:var(--surf);border:1px solid var(--rim);border-radius:var(--r3);padding:18px;position:relative;overflow:hidden;transition:border-color .2s,transform .2s;cursor:default;}
+.kcard:hover{border-color:var(--rim2);transform:translateY(-1px);}
+.kcard::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--rim2),transparent);}
+.kico{width:30px;height:30px;border-radius:var(--r1);display:flex;align-items:center;justify-content:center;margin-bottom:10px;font-size:14px;}
+.kico.g{background:var(--mint-d)}.kico.r{background:var(--red-d)}.kico.a{background:var(--amb-d)}.kico.b{background:var(--az-d)}
+.klbl{font-size:10px;color:var(--t3);font-weight:500;letter-spacing:.04em;margin-bottom:3px;}
+.kval{font-family:'Instrument Serif',serif;font-size:26px;line-height:1;margin-bottom:4px;}
+.kval.m{color:var(--mint)}.kval.r{color:var(--red)}.kval.a{color:var(--amb)}.kval.b{color:var(--az)}
+.kdelta{display:inline-flex;align-items:center;gap:2px;font-size:10px;font-weight:500;padding:2px 7px;border-radius:99px;}
+.kdelta.up{background:var(--mint-d);color:var(--mint)}.kdelta.dn{background:var(--red-d);color:var(--red)}.kdelta.fl{background:var(--amb-d);color:var(--amb)}
+
+/* ── Chart Card ── */
+.chart-card{background:var(--surf);border:1px solid var(--rim);border-radius:var(--r3);padding:22px;position:relative;overflow:hidden;}
+.chart-card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--rim2),transparent);}
+
+/* ── Spending Chart (SVG) ── */
+.chart-wrap{position:relative;width:100%;height:180px;margin-top:16px;}
+canvas{display:block;}
+
+/* ── Category Donuts ── */
+.donut-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:14px;}
+.donut-item{display:flex;align-items:center;gap:8px;}
+.donut-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+.donut-name{font-size:12px;color:var(--t2);}
+.donut-amt{font-size:12px;font-weight:600;color:var(--t1);margin-left:auto;}
+
+/* ── Day Feed ── */
+.day-feed{display:flex;flex-direction:column;gap:0;}
+.day-group{}
+.day-label-row{display:flex;align-items:center;gap:10px;padding:10px 0 6px;}
+.day-label{font-size:10px;font-weight:600;letter-spacing:.10em;color:var(--t3);text-transform:uppercase;}
+.day-total{font-size:11px;color:var(--t2);margin-left:auto;}
+.day-divider{height:1px;background:var(--rim);flex:1;}
+.exp-item{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:var(--r2);background:var(--surf);border:1px solid var(--rim);margin-bottom:7px;cursor:pointer;transition:all .2s;}
+.exp-item:hover{border-color:var(--rim2);transform:translateX(2px);}
+.exp-ico{width:34px;height:34px;border-radius:var(--r1);display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;}
+.exp-info{flex:1;min-width:0;}
+.exp-name{font-size:13px;font-weight:500;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.exp-cat{font-size:11px;color:var(--t3);margin-top:1px;}
+.exp-right{text-align:right;flex-shrink:0;}
+.exp-amt{font-size:14px;font-weight:600;font-family:'Instrument Serif',serif;color:var(--t1);}
+.exp-amt.out{color:var(--red);}
+.exp-amt.inc{color:var(--mint);}
+.exp-method{font-size:10px;color:var(--t3);margin-top:1px;}
+.exp-tag{display:inline-block;font-size:9px;font-weight:600;padding:2px 7px;border-radius:99px;letter-spacing:.06em;margin-top:3px;}
+.tag-ess{background:var(--az-d);color:var(--az);border:1px solid rgba(91,156,246,.2);}
+.tag-life{background:var(--lav-d);color:var(--lav);border:1px solid rgba(167,139,250,.2);}
+.tag-fd{background:var(--amb-d);color:var(--amb);border:1px solid rgba(255,179,71,.2);}
+.tag-hlth{background:var(--mint-d);color:var(--mint);border:1px solid rgba(61,255,192,.2);}
+.tag-sub{background:var(--red-d);color:var(--red);border:1px solid rgba(255,75,110,.2);}
+
+/* Add Expense */
+.add-exp-row{display:flex;gap:8px;align-items:stretch;margin-bottom:16px;}
+.add-input{flex:1;background:var(--elev);border:1px solid var(--rim);border-radius:var(--r2);padding:10px 13px;font-family:'Geist',sans-serif;font-size:13px;color:var(--t1);outline:none;transition:border-color .2s;}
+.add-input:focus{border-color:var(--gold);}
+.add-input::placeholder{color:var(--t4);}
+.add-btn{background:linear-gradient(135deg,var(--gold),var(--gold-l));color:var(--ob);border:none;border-radius:var(--r2);padding:10px 16px;font-family:'Geist',sans-serif;font-size:13px;font-weight:700;cursor:pointer;transition:all .2s;white-space:nowrap;}
+.add-btn:hover{transform:translateY(-1px);box-shadow:0 4px 16px rgba(201,169,110,.3);}
+
+/* ── Plan Chart Section ── */
+.plan-card{background:var(--surf);border:1px solid var(--rim);border-radius:var(--r3);padding:22px;overflow:hidden;position:relative;}
+.plan-card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--rim2),transparent);}
+
+.plan-timeline{position:relative;margin-top:18px;}
+.plan-track{height:6px;background:var(--elev);border-radius:99px;position:relative;margin-bottom:28px;}
+.plan-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--mint),var(--az));position:absolute;top:0;left:0;transition:width 1.2s cubic-bezier(.4,0,.2,1);}
+.plan-milestones{display:flex;flex-direction:column;gap:14px;}
+.milestone{display:flex;align-items:center;gap:14px;padding:14px;background:var(--elev);border:1px solid var(--rim);border-radius:var(--r2);transition:all .2s;cursor:pointer;}
+.milestone:hover{border-color:var(--rim2);}
+.milestone.done{border-color:rgba(61,255,192,.15);background:rgba(61,255,192,.04);}
+.milestone.active{border-color:rgba(201,169,110,.25);background:rgba(201,169,110,.05);}
+.ms-ico{width:36px;height:36px;border-radius:var(--r1);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+.ms-ico.done-ico{background:var(--mint-d);}
+.ms-ico.act-ico{background:var(--gold-d);}
+.ms-ico.fut-ico{background:var(--elev);border:1px solid var(--rim);}
+.ms-info{flex:1;min-width:0;}
+.ms-name{font-size:13px;font-weight:600;color:var(--t1);margin-bottom:2px;}
+.ms-date{font-size:11px;color:var(--t3);}
+.ms-bar-wrap{width:90px;flex-shrink:0;}
+.ms-bar-track{height:4px;background:var(--rim);border-radius:99px;overflow:hidden;margin-bottom:3px;}
+.ms-bar-fill{height:100%;border-radius:99px;transition:width 1.2s cubic-bezier(.4,0,.2,1);}
+.ms-pct{font-size:10px;color:var(--t3);text-align:right;}
+.ms-amount{font-family:'Instrument Serif',serif;font-size:16px;color:var(--t1);flex-shrink:0;text-align:right;min-width:64px;}
+.ms-amount.done{color:var(--mint);}
+.ms-amount.act{color:var(--gold);}
+
+/* ── Projected Savings Chart ── */
+.proj-legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;}
+.proj-leg-item{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--t2);}
+.proj-leg-dot{width:8px;height:8px;border-radius:2px;}
+
+/* ── Right Panel ── */
+.ps{padding:24px;border-bottom:1px solid var(--rim);}
+.ps:last-child{border-bottom:none;}
+.ptitle{font-family:'Instrument Serif',serif;font-size:20px;color:var(--t1);margin-bottom:3px;}
+.psub{font-size:12px;color:var(--t3);margin-bottom:20px;}
+.fg{display:flex;flex-direction:column;gap:4px;margin-bottom:14px;}
+.fl{font-size:10px;font-weight:600;color:var(--t3);letter-spacing:.06em;text-transform:uppercase;}
+.fi{background:var(--elev);border:1px solid var(--rim);border-radius:var(--r2);padding:10px 13px;font-family:'Geist',sans-serif;font-size:13px;color:var(--t1);outline:none;width:100%;transition:border-color .2s,box-shadow .2s;appearance:none;}
+.fi:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,169,110,.07);}
+.fi::placeholder{color:var(--t4);}
+.fi.price-fi{font-family:'Instrument Serif',serif;font-size:22px;padding:12px 13px 12px 32px;}
+.pw{position:relative;}
+.ps-sym{position:absolute;left:13px;top:50%;transform:translateY(-50%);font-family:'Instrument Serif',serif;font-size:18px;color:var(--t3);pointer-events:none;}
+.mg{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;}
+.mb{background:var(--elev);border:1px solid var(--rim);border-radius:var(--r2);padding:9px 5px;text-align:center;cursor:pointer;transition:all .2s;display:flex;flex-direction:column;align-items:center;gap:3px;}
+.mb:hover{border-color:var(--rim2);}
+.mb.on{background:var(--gold-d);border-color:rgba(201,169,110,.35);}
+.me{font-size:16px;}.ml{font-size:10px;color:var(--t2);font-weight:500;}
+.mb.on .ml{color:var(--gold-l);}
+.cg{display:flex;flex-wrap:wrap;gap:6px;}
+.cp{padding:6px 12px;border-radius:99px;font-size:11px;font-weight:500;border:1px solid var(--rim);background:var(--elev);color:var(--t3);cursor:pointer;transition:all .2s;}
+.cp:hover{border-color:var(--rim2);color:var(--t2);}
+.cp.on{background:var(--gold-d);border-color:rgba(201,169,110,.35);color:var(--gold-l);}
+.dp{background:var(--elev);border:1px solid var(--rim);border-radius:var(--r2);padding:12px;display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.dl{font-size:11px;color:var(--t3);}
+.dl2{font-size:10px;color:var(--t4);margin-top:1px;}
+.dv{font-size:12px;font-weight:600;color:var(--amb);font-family:'Geist Mono',monospace;}
+.abtn{width:100%;background:linear-gradient(135deg,var(--gold) 0%,var(--gold-l) 100%);color:var(--ob);border:none;border-radius:var(--r2);padding:13px;font-family:'Geist',sans-serif;font-size:13px;font-weight:700;cursor:pointer;letter-spacing:.04em;display:flex;align-items:center;justify-content:center;gap:7px;transition:all .25s;box-shadow:0 4px 18px rgba(201,169,110,.18);animation:pgold 3s ease infinite;}
+.abtn:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(201,169,110,.32);}
+@keyframes pgold{0%,100%{box-shadow:0 4px 18px rgba(201,169,110,.18);}50%{box-shadow:0 4px 28px rgba(201,169,110,.35);}}
+
+/* Wish items */
+.wi{display:flex;align-items:center;gap:10px;padding:12px 13px;background:var(--elev);border:1px solid var(--rim);border-radius:var(--r2);margin-bottom:8px;cursor:pointer;transition:border-color .2s;}
+.wi:hover{border-color:var(--rim2);}
+.wi-ico{width:32px;height:32px;border-radius:var(--r1);background:var(--surf);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;}
+.wi-inf{flex:1;min-width:0;}
+.wi-name{font-size:12px;font-weight:500;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.wi-timer{font-size:10px;color:var(--amb);font-family:'Geist Mono',monospace;font-weight:500;}
+.wi-r{text-align:right;flex-shrink:0;}
+.wi-p{font-size:13px;font-weight:600;font-family:'Instrument Serif',serif;}
+.vbadge{font-size:9px;font-weight:700;padding:2px 7px;border-radius:99px;letter-spacing:.07em;}
+.vb-w{background:var(--amb-d);color:var(--amb);border:1px solid rgba(255,179,71,.2);}
+.vb-r{background:var(--red-d);color:var(--red);border:1px solid rgba(255,75,110,.2);}
+.vb-b{background:var(--mint-d);color:var(--mint);border:1px solid rgba(61,255,192,.2);}
+
+/* Nudge */
+.nudge{background:linear-gradient(135deg,rgba(201,169,110,.06),rgba(201,169,110,.02));border:1px solid rgba(201,169,110,.14);border-radius:var(--r3);padding:18px;display:flex;gap:12px;align-items:flex-start;}
+.ni2{width:34px;height:34px;background:var(--gold-d);border:1px solid rgba(201,169,110,.18);border-radius:var(--r1);display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;}
+.nt{font-size:12px;font-weight:600;color:var(--gold-l);margin-bottom:3px;}
+.nb{font-size:11px;color:var(--t3);line-height:1.6;}
+
+/* Animations */
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+.f1{animation:fadeUp .45s ease .05s both;}.f2{animation:fadeUp .45s ease .12s both;}.f3{animation:fadeUp .45s ease .20s both;}
+.f4{animation:fadeUp .45s ease .28s both;}.f5{animation:fadeUp .45s ease .36s both;}.f6{animation:fadeUp .45s ease .44s both;}
+.f7{animation:fadeUp .45s ease .52s both;}.f8{animation:fadeUp .45s ease .60s both;}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:4px;}::-webkit-scrollbar-track{background:transparent;}::-webkit-scrollbar-thumb{background:var(--rim2);border-radius:4px;}
+
+/* Toast */
+.toast{position:fixed;bottom:32px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--surf);border:1px solid var(--rim2);border-radius:var(--r2);padding:12px 22px;font-size:13px;color:var(--t1);display:flex;align-items:center;gap:10px;z-index:10000;transition:transform .3s cubic-bezier(.34,1.56,.64,1),opacity .3s;opacity:0;pointer-events:none;box-shadow:0 12px 40px rgba(0,0,0,.5);}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1;}
+.toast-dot{width:8px;height:8px;border-radius:50%;}
+
+@media(max-width:1100px){.krow{grid-template-columns:repeat(2,1fr);}.main{grid-template-columns:1fr;}.rpanel{display:none;}}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- Sidebar -->
+<nav class="sidebar">
+  <div class="logo">C</div>
+  <!-- Dashboard -->
+  <div class="ni" onclick="showView('dashboard')" id="nav-dashboard" title="Dashboard">
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="2" width="7" height="7" rx="1.5"/><rect x="11" y="2" width="7" height="7" rx="1.5"/><rect x="2" y="11" width="7" height="7" rx="1.5"/><rect x="11" y="11" width="7" height="7" rx="1.5"/></svg>
+  </div>
+  <!-- Expenses -->
+  <div class="ni" onclick="showView('expenses')" id="nav-expenses" title="Daily Expenses">
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 10h12M4 6h12M4 14h8"/></svg>
+  </div>
+  <!-- Plans -->
+  <div class="ni" onclick="showView('plans')" id="nav-plans" title="Purchase Plans">
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 14l4-5 3 3 3-4 4 3"/><rect x="2" y="2" width="16" height="16" rx="2"/></svg>
+  </div>
+  <!-- Decide -->
+  <div class="ni" onclick="showView('decide')" id="nav-decide" title="Decide">
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="8"/><path d="M7 10l2 2 4-4"/></svg>
+  </div>
+  <!-- Wishlist -->
+  <div class="ni" onclick="showView('wishlist')" id="nav-wishlist" title="Delay Zone">
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 17s-7-4.5-7-9a4 4 0 0 1 7-2.64A4 4 0 0 1 17 8c0 4.5-7 9-7 9z"/></svg>
+  </div>
+  <div class="ssp"></div>
+  <div class="ni" title="Settings">
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="2.5"/><path d="M10 3v1M10 16v1M3 10h1M16 10h1M5.05 5.05l.7.7M14.25 14.25l.7.7M5.05 14.95l.7-.7M14.25 5.75l.7-.7"/></svg>
+  </div>
+</nav>
+
+<div class="main">
+  <!-- Topbar -->
+  <header class="topbar">
+    <div class="brand">Control<span>Fi</span></div>
+    <div class="tdiv"></div>
+    <div class="tpage" id="topbar-page">Dashboard</div>
+    <!-- view tabs -->
+    <div class="tabs" style="margin-left:20px;">
+      <div class="tab on" onclick="showView('dashboard')">Overview</div>
+      <div class="tab" onclick="showView('expenses')">Expenses</div>
+      <div class="tab" onclick="showView('plans')">Plans</div>
+    </div>
+    <div class="tr">
+      <div class="tscore">
+        <div class="sring">
+          <svg width="26" height="26" viewBox="0 0 26 26">
+            <circle cx="13" cy="13" r="10" fill="none" stroke="#222238" stroke-width="4"/>
+            <circle cx="13" cy="13" r="10" fill="none" stroke="#3dffc0" stroke-width="4" stroke-dasharray="45.2 62.8" stroke-linecap="round"/>
+          </svg>
+          <div class="sring-val">72</div>
+        </div>
+        <span class="slabel">Health</span>
+        <span class="sval">72/100</span>
+      </div>
+      <div class="icoBtn">
+        <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 2a6 6 0 0 1 6 6c0 3.5 1.5 5 1.5 5h-15S4 11.5 4 8a6 6 0 0 1 6-6z"/><path d="M8.5 17a1.5 1.5 0 0 0 3 0"/></svg>
+      </div>
+      <div class="av">A</div>
+    </div>
+  </header>
+
+  <!-- ══ DASHBOARD VIEW ══ -->
+  <div class="content" id="view-dashboard">
+    <!-- Welcome -->
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;" class="f1">
+      <div>
+        <div class="serif" style="font-size:32px;line-height:1.1;">Good morning, <em style="color:var(--gold-l);">Alex.</em></div>
+        <div style="font-size:13px;color:var(--t2);margin-top:5px;">Apr 8 · 2 items in delay zone · Spending on track this week</div>
+      </div>
+      <button class="abtn" style="width:auto;padding:12px 22px;animation:none;" onclick="showView('decide')">
+        <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="10" cy="10" r="8"/><path d="M7 10l2 2 4-4"/></svg>
+        New Decision
+      </button>
+    </div>
+
+    <!-- KPIs -->
+    <div class="krow f2">
+      <div class="kcard"><div class="kico g">💰</div><div class="klbl">Monthly Income</div><div class="kval m" id="kv1">$5,200</div><div><span class="kdelta up">↑ after tax</span></div></div>
+      <div class="kcard"><div class="kico b">💼</div><div class="klbl">Guilt-Free Budget</div><div class="kval b" id="kv2">$210</div><div><span class="kdelta fl">↔ this month</span></div></div>
+      <div class="kcard"><div class="kico r">📊</div><div class="klbl">Total Debt</div><div class="kval r" id="kv3">$4,850</div><div><span class="kdelta dn">↓ $215 vs last mo.</span></div></div>
+      <div class="kcard"><div class="kico a">🏦</div><div class="klbl">Savings</div><div class="kval a" id="kv4">$3,200</div><div><span class="kdelta up">↑ $400 this month</span></div></div>
+    </div>
+
+    <!-- Spending Over Time + Category Split -->
+    <div style="display:grid;grid-template-columns:1fr 280px;gap:16px;" class="f3">
+      <div class="chart-card">
+        <div class="sh">
+          <div class="st">Spending — Last 14 Days</div>
+          <div class="tabs" style="border:none;background:transparent;padding:0;">
+            <div class="tab on" style="font-size:11px;padding:4px 10px;">2W</div>
+            <div class="tab" style="font-size:11px;padding:4px 10px;">1M</div>
+            <div class="tab" style="font-size:11px;padding:4px 10px;">3M</div>
+          </div>
+        </div>
+        <div style="font-family:'Instrument Serif',serif;font-size:28px;margin-bottom:2px;">$1,847</div>
+        <div style="font-size:11px;color:var(--t3);margin-bottom:4px;">Total spent this period <span class="kdelta dn" style="font-size:10px;margin-left:6px;">↑ 12% vs prev</span></div>
+        <div class="chart-wrap"><canvas id="lineChart" width="600" height="180"></canvas></div>
+      </div>
+      <div class="chart-card" style="display:flex;flex-direction:column;">
+        <div class="st" style="margin-bottom:10px;">By Category</div>
+        <div style="flex:1;display:flex;align-items:center;justify-content:center;">
+          <canvas id="donutChart" width="160" height="160"></canvas>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:14px;">
+          <div class="donut-item"><div class="donut-dot" style="background:var(--red);"></div><span class="donut-name">Housing</span><span class="donut-amt" style="margin-left:auto;">$1,800</span></div>
+          <div class="donut-item"><div class="donut-dot" style="background:var(--amb);"></div><span class="donut-name">Food & Dining</span><span class="donut-amt" style="margin-left:auto;">$320</span></div>
+          <div class="donut-item"><div class="donut-dot" style="background:var(--az);"></div><span class="donut-name">Transport</span><span class="donut-amt" style="margin-left:auto;">$145</span></div>
+          <div class="donut-item"><div class="donut-dot" style="background:var(--lav);"></div><span class="donut-name">Lifestyle</span><span class="donut-amt" style="margin-left:auto;">$210</span></div>
+          <div class="donut-item"><div class="donut-dot" style="background:var(--mint);"></div><span class="donut-name">Health</span><span class="donut-amt" style="margin-left:auto;">$95</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent Expenses preview + Nudge -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;" class="f4">
+      <div class="chart-card">
+        <div class="sh"><div class="st">Recent Expenses</div><span class="sa" onclick="showView('expenses')">View all →</span></div>
+        <div id="dash-recent-exp"></div>
+      </div>
+      <div class="chart-card">
+        <div class="sh"><div class="st">Purchase Plans</div><span class="sa" onclick="showView('plans')">View all →</span></div>
+        <div id="dash-plans-preview"></div>
+      </div>
+    </div>
+
+    <!-- Nudge -->
+    <div class="nudge f5">
+      <div class="ni2">💡</div>
+      <div>
+        <div class="nt">Smart Nudge — Debt Avalanche Opportunity</div>
+        <div class="nb">You have $210 guilt-free this month. Redirecting $100 toward your credit card cuts payoff by 6 months and saves $312 in interest. Your Sony headphones delay period ends in 2d 14h — revisit then with a clear head.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ EXPENSES VIEW ══ -->
+  <div class="content" id="view-expenses" style="display:none;">
+    <div class="f1" style="display:flex;align-items:center;justify-content:space-between;gap:16px;">
+      <div>
+        <div class="serif" style="font-size:28px;">Day-to-Day <em style="color:var(--gold-l);">Expenses</em></div>
+        <div style="font-size:13px;color:var(--t2);margin-top:4px;">Track every dollar in and out</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <select class="fi" style="width:auto;padding:8px 12px;font-size:12px;" id="exp-filter">
+          <option value="all">All categories</option>
+          <option value="food">Food & Dining</option>
+          <option value="transport">Transport</option>
+          <option value="lifestyle">Lifestyle</option>
+          <option value="health">Health</option>
+          <option value="essential">Essential</option>
+          <option value="subscription">Subscriptions</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Mini spending bar -->
+    <div class="chart-card f2">
+      <div class="sh"><div class="st">This Month — $1,847 of $2,500 budget used</div><div style="font-size:11px;color:var(--mint);">$653 remaining</div></div>
+      <div style="height:8px;background:var(--elev);border-radius:99px;overflow:hidden;margin-bottom:10px;">
+        <div style="height:100%;width:73.9%;background:linear-gradient(90deg,var(--mint),var(--az));border-radius:99px;transition:width 1s ease;"></div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <span style="font-size:11px;color:var(--t3);">Daily avg: <span style="color:var(--t2);font-weight:500;">$61.56</span></span>
+        <span style="color:var(--rim2);">·</span>
+        <span style="font-size:11px;color:var(--t3);">Highest day: <span style="color:var(--red);font-weight:500;">$312 (Apr 3)</span></span>
+        <span style="color:var(--rim2);">·</span>
+        <span style="font-size:11px;color:var(--t3);">Lowest day: <span style="color:var(--mint);font-weight:500;">$0 (Apr 6)</span></span>
+      </div>
+    </div>
+
+    <!-- Quick add -->
+    <div class="chart-card f3">
+      <div class="st" style="margin-bottom:12px;">Quick Add Expense</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px;align-items:end;">
+        <div>
+          <div class="fl" style="margin-bottom:4px;">Item</div>
+          <input class="add-input" id="qe-name" placeholder="e.g. Coffee, Uber…">
+        </div>
+        <div>
+          <div class="fl" style="margin-bottom:4px;">Amount</div>
+          <div class="pw"><span class="ps-sym" style="font-size:14px;">$</span><input class="add-input" id="qe-amt" type="number" placeholder="0.00" style="padding-left:24px;"></div>
+        </div>
+        <div>
+          <div class="fl" style="margin-bottom:4px;">Category</div>
+          <select class="add-input" id="qe-cat" style="padding:10px 12px;">
+            <option value="food">🍔 Food & Dining</option>
+            <option value="transport">🚌 Transport</option>
+            <option value="lifestyle">✨ Lifestyle</option>
+            <option value="health">💪 Health</option>
+            <option value="essential">🏠 Essential</option>
+            <option value="subscription">📱 Subscription</option>
+          </select>
+        </div>
+        <button class="add-btn" onclick="addExpense()">+ Add</button>
+      </div>
+    </div>
+
+    <!-- Expense Feed -->
+    <div class="f4" id="expense-feed"></div>
+  </div>
+
+  <!-- ══ PLANS VIEW ══ -->
+  <div class="content" id="view-plans" style="display:none;">
+    <div class="f1" style="display:flex;align-items:center;justify-content:space-between;">
+      <div>
+        <div class="serif" style="font-size:28px;">Purchase <em style="color:var(--gold-l);">Plans</em></div>
+        <div style="font-size:13px;color:var(--t2);margin-top:4px;">Savings roadmap to your next big buy</div>
+      </div>
+      <button class="abtn" style="width:auto;padding:10px 20px;animation:none;font-size:12px;" onclick="openAddPlan()">+ Add Plan</button>
+    </div>
+
+    <!-- Savings trajectory chart -->
+    <div class="chart-card f2">
+      <div class="sh">
+        <div class="st">Savings Trajectory — 12 Months</div>
+        <div class="proj-legend">
+          <div class="proj-leg-item"><div class="proj-leg-dot" style="background:var(--mint);"></div>Projected savings</div>
+          <div class="proj-leg-item"><div class="proj-leg-dot" style="background:var(--gold);opacity:.7;"></div>Purchase targets</div>
+        </div>
+      </div>
+      <div class="chart-wrap" style="height:200px;"><canvas id="savingsChart" width="700" height="200"></canvas></div>
+    </div>
+
+    <!-- Milestone Plans -->
+    <div class="f3">
+      <div class="sh"><div class="st">Your Purchase Plans</div><span class="sa">+ New Plan</span></div>
+      <div class="plan-milestones" id="plan-list"></div>
+    </div>
+
+    <!-- What-if simulator -->
+    <div class="chart-card f4">
+      <div class="sh"><div class="st">What-If Simulator</div></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;align-items:end;">
+        <div>
+          <div class="fl" style="margin-bottom:4px;">Monthly savings</div>
+          <div class="pw"><span class="ps-sym" style="font-size:14px;">$</span>
+          <input class="fi" id="sim-save" type="number" value="210" style="padding-left:28px;" oninput="updateSim()"></div>
+        </div>
+        <div>
+          <div class="fl" style="margin-bottom:4px;">Target amount</div>
+          <div class="pw"><span class="ps-sym" style="font-size:14px;">$</span>
+          <input class="fi" id="sim-target" type="number" value="1699" style="padding-left:28px;" oninput="updateSim()"></div>
+        </div>
+        <div>
+          <div class="fl" style="margin-bottom:4px;">Interest rate (annual)</div>
+          <input class="fi" id="sim-rate" type="number" value="4.5" step="0.1" oninput="updateSim()">
+        </div>
+      </div>
+      <div id="sim-result" style="margin-top:16px;background:var(--elev);border:1px solid var(--rim);border-radius:var(--r2);padding:16px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center;">
+      </div>
+    </div>
+
+    <!-- Nudge for plans -->
+    <div class="nudge f5">
+      <div class="ni2">🎯</div>
+      <div>
+        <div class="nt">Plan Insight — MacBook Air M3</div>
+        <div class="nb">At your current $210/month guilt-free rate, you'll reach $1,699 in 8.1 months (Dec 2025). Clearing your BNPL debt first ($650) frees up $65/month extra — cutting it to just 5.8 months.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Panel -->
+  <div class="rpanel">
+    <!-- Decision Form -->
+    <div class="ps">
+      <div class="ptitle">New Decision</div>
+      <div class="psub">Should I buy this right now?</div>
+      <div class="fg"><label class="fl">Item name</label><input class="fi" placeholder="e.g. New sneakers, gym gear…" value="AirPods Pro (2nd gen)"></div>
+      <div class="fg"><label class="fl">Price</label><div class="pw"><span class="ps-sym">$</span><input class="fi price-fi" type="number" id="rp-price" value="299" oninput="updateDelay()"></div></div>
+      <div class="fg">
+        <label class="fl">Payment Method</label>
+        <div class="mg">
+          <div class="mb" onclick="selMethod(this)"><span class="me">💵</span><span class="ml">Cash</span></div>
+          <div class="mb" onclick="selMethod(this)"><span class="me">💳</span><span class="ml">Credit</span></div>
+          <div class="mb on" onclick="selMethod(this)"><span class="me">📦</span><span class="ml">BNPL</span></div>
+        </div>
+      </div>
+      <div class="fg">
+        <label class="fl">Category</label>
+        <div class="cg">
+          <div class="cp on" onclick="selCat(this)">✨ Lifestyle</div>
+          <div class="cp" onclick="selCat(this)">🏠 Essential</div>
+          <div class="cp" onclick="selCat(this)">📈 Investment</div>
+          <div class="cp" onclick="selCat(this)">💪 Health</div>
+        </div>
+      </div>
+      <div class="dp"><div><div class="dl">Delay rule preview</div><div class="dl2" id="delay-sub">Based on $299 via BNPL</div></div><div class="dv" id="delay-val">3-day wait</div></div>
+      <button class="abtn" onclick="analyseClick(this)">⚡ Analyse Purchase</button>
+    </div>
+
+    <!-- Wishlist -->
+    <div class="ps">
+      <div class="sh" style="margin-bottom:12px;"><div class="st">Delay Zone</div><span class="sa">View all →</span></div>
+      <div id="rp-wishlist"></div>
+    </div>
+
+    <!-- Savings snapshot -->
+    <div class="ps">
+      <div class="st" style="margin-bottom:14px;">Savings Snapshot</div>
+      <div style="background:var(--elev);border:1px solid var(--rim);border-radius:var(--r2);padding:14px;">
+        <div style="font-size:11px;color:var(--t3);margin-bottom:8px;">At $210/mo guilt-free, you can afford:</div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:12px;color:var(--t2);">1 month</span>
+            <span style="font-size:13px;font-weight:600;font-family:'Instrument Serif',serif;color:var(--t3);">$210</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:12px;color:var(--t2);">3 months</span>
+            <span style="font-size:13px;font-weight:600;font-family:'Instrument Serif',serif;color:var(--amb);">$630</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:12px;color:var(--t2);">6 months</span>
+            <span style="font-size:13px;font-weight:600;font-family:'Instrument Serif',serif;color:var(--mint);">$1,260 ✓</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:12px;color:var(--t2);">12 months</span>
+            <span style="font-size:13px;font-weight:600;font-family:'Instrument Serif',serif;color:var(--mint);">$2,520 ✓</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast">
+  <div class="toast-dot" id="toast-dot"></div>
+  <span id="toast-msg"></span>
+</div>
+
+<script>
+// ── Data ────────────────────────────────────────────────────────────────────
+const catMeta = {
+  food:         { label:'Food & Dining', icon:'🍔', color:'var(--amb)',  tag:'tag-fd'   },
+  transport:    { label:'Transport',     icon:'🚌', color:'var(--az)',   tag:'tag-ess'  },
+  lifestyle:    { label:'Lifestyle',     icon:'✨', color:'var(--lav)',  tag:'tag-life' },
+  health:       { label:'Health',        icon:'💪', color:'var(--mint)', tag:'tag-hlth' },
+  essential:    { label:'Essential',     icon:'🏠', color:'var(--az)',   tag:'tag-ess'  },
+  subscription: { label:'Subscription',  icon:'📱', color:'var(--red)',  tag:'tag-sub'  },
+};
+
+let expenses = [
+  { id:1, date:'2026-04-08', name:'Almond milk latte',   cat:'food',         amount:6.50,  method:'cash',   out:true },
+  { id:2, date:'2026-04-08', name:'Uber to office',      cat:'transport',    amount:14.20, method:'card',   out:true },
+  { id:3, date:'2026-04-07', name:'Coles grocery run',   cat:'food',         amount:87.40, method:'card',   out:true },
+  { id:4, date:'2026-04-07', name:'Netflix',             cat:'subscription', amount:18.99, method:'card',   out:true },
+  { id:5, date:'2026-04-07', name:'Freelance income',    cat:'essential',    amount:350,   method:'transfer',out:false},
+  { id:6, date:'2026-04-06', name:'Physio session',      cat:'health',       amount:95,    method:'cash',   out:true },
+  { id:7, date:'2026-04-05', name:'Dinner at Archie\'s', cat:'food',         amount:62.50, method:'card',   out:true },
+  { id:8, date:'2026-04-05', name:'Spotify Premium',     cat:'subscription', amount:11.99, method:'card',   out:true },
+  { id:9, date:'2026-04-04', name:'Petrol fill-up',      cat:'transport',    amount:88,    method:'card',   out:true },
+  { id:10,date:'2026-04-04', name:'Gym merchandise',     cat:'lifestyle',    amount:42,    method:'cash',   out:true },
+  { id:11,date:'2026-04-03', name:'New work boots',      cat:'essential',    amount:159,   method:'card',   out:true },
+  { id:12,date:'2026-04-03', name:'Lunch meal prep',     cat:'food',         amount:53.10, method:'card',   out:true },
+];
+
+let wishlist = [
+  { id:1, name:'Sony WH-1000XM5', price:399,  method:'BNPL',  verdict:'WAIT',   secs: 2*86400+14*3600+22, icon:'🎧' },
+  { id:2, name:'Nike Air Max 270', price:179,  method:'Cash',  verdict:'WAIT',   secs: 18*3600+7*60+44,   icon:'👟' },
+  { id:3, name:'MacBook Air M3',   price:1699, method:'Credit',verdict:'REJECT', secs:0,                   icon:'💻' },
+];
+
+let plans = [
+  { id:1, name:'Emergency Fund',    icon:'🛡', target:5000,  saved:3200, monthly:200,  color:'var(--mint)',  done:false, active:true  },
+  { id:2, name:'MacBook Air M3',    icon:'💻', target:1699,  saved:420,  monthly:210,  color:'var(--gold)',  done:false, active:false },
+  { id:3, name:'Japan Trip Fund',   icon:'✈️', target:4000,  saved:800,  monthly:150,  color:'var(--az)',    done:false, active:false },
+  { id:4, name:'New Bike',          icon:'🚲', target:1200,  saved:1200, monthly:100,  color:'var(--mint)',  done:true,  active:false },
+];
+
+// ── Views ────────────────────────────────────────────────────────────────────
+const views = ['dashboard','expenses','plans'];
+function showView(v) {
+  views.forEach(id => {
+    const el = document.getElementById('view-'+id);
+    if(el) el.style.display = id===v ? 'flex' : 'none';
+  });
+  document.querySelectorAll('.ni').forEach(n => n.classList.remove('on'));
+  const navEl = document.getElementById('nav-'+v);
+  if(navEl) navEl.classList.add('on');
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('on'));
+  const tabMap = {dashboard:'Overview',expenses:'Expenses',plans:'Plans'};
+  document.querySelectorAll('.tab').forEach(t => { if(t.textContent===tabMap[v]) t.classList.add('on'); });
+  const pages = {dashboard:'Dashboard',expenses:'Daily Expenses',plans:'Purchase Plans',decide:'Decision Engine',wishlist:'Delay Zone'};
+  document.getElementById('topbar-page').textContent = pages[v] || 'Dashboard';
+}
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+  const map = {Overview:'dashboard',Expenses:'expenses',Plans:'plans'};
+  showView(map[t.textContent.trim()] || 'dashboard');
+});
+
+// ── Expense Feed ─────────────────────────────────────────────────────────────
+function groupByDate(arr) {
+  const groups = {};
+  arr.forEach(e => { if(!groups[e.date]) groups[e.date]==[]; (groups[e.date]=groups[e.date]||[]).push(e); });
+  return groups;
+}
+function dateLabel(d) {
+  const today = '2026-04-08', yesterday = '2026-04-07';
+  if(d===today) return 'Today';
+  if(d===yesterday) return 'Yesterday';
+  return new Date(d).toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'short'});
+}
+function renderExpenses(filter='all') {
+  const filtered = filter==='all' ? expenses : expenses.filter(e=>e.cat===filter);
+  const groups = groupByDate(filtered);
+  const dates = Object.keys(groups).sort((a,b)=>b.localeCompare(a));
+  const feed = document.getElementById('expense-feed');
+  if(!feed) return;
+  feed.innerHTML = dates.map(date => {
+    const items = groups[date];
+    const dayTotal = items.filter(e=>e.out).reduce((s,e)=>s+e.amount,0);
+    return `<div class="day-group">
+      <div class="day-label-row">
+        <div class="day-label">${dateLabel(date)}</div>
+        <div class="day-divider"></div>
+        <div class="day-total">−$${dayTotal.toFixed(2)}</div>
+      </div>
+      ${items.map(e => {
+        const cm = catMeta[e.cat]||catMeta.essential;
+        return `<div class="exp-item" style="border-left:2px solid ${e.out?cm.color:'var(--mint)'}" onclick="expClick(${e.id})">
+          <div class="exp-ico" style="background:${e.out?cm.color+'18':'var(--mint-d)'};">${cm.icon}</div>
+          <div class="exp-info">
+            <div class="exp-name">${e.name}</div>
+            <div class="exp-cat">${cm.label} · ${e.method}<span class="exp-tag ${cm.tag}" style="margin-left:8px;">${cm.label.toUpperCase()}</span></div>
+          </div>
+          <div class="exp-right">
+            <div class="exp-amt ${e.out?'out':'inc'}">${e.out?'−':'+'}$${e.amount.toFixed(2)}</div>
+            <div class="exp-method">${e.date}</div>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`;
+  }).join('');
+
+  // dash preview
+  const dashPrev = document.getElementById('dash-recent-exp');
+  if(dashPrev) dashPrev.innerHTML = expenses.slice(0,4).map(e => {
+    const cm = catMeta[e.cat]||catMeta.essential;
+    return `<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--rim);">
+      <div style="width:28px;height:28px;border-radius:7px;background:${cm.color}18;display:flex;align-items:center;justify-content:center;font-size:13px;">${cm.icon}</div>
+      <div style="flex:1;min-width:0;"><div style="font-size:12px;font-weight:500;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${e.name}</div><div style="font-size:10px;color:var(--t3);">${e.date}</div></div>
+      <div style="font-size:13px;font-weight:600;font-family:'Instrument Serif',serif;color:${e.out?'var(--red)':'var(--mint)'};">${e.out?'−':'+'}$${e.amount.toFixed(2)}</div>
+    </div>`;
+  }).join('');
+}
+function addExpense() {
+  const name = document.getElementById('qe-name').value.trim();
+  const amt = parseFloat(document.getElementById('qe-amt').value)||0;
+  const cat = document.getElementById('qe-cat').value;
+  if(!name||!amt){showToast('Enter a name and amount','var(--red)');return;}
+  const newExp = { id: Date.now(), date:'2026-04-08', name, cat, amount:amt, method:'card', out:true };
+  expenses.unshift(newExp);
+  document.getElementById('qe-name').value='';
+  document.getElementById('qe-amt').value='';
+  renderExpenses(document.getElementById('exp-filter').value);
+  showToast(`Added: ${name} −$${amt.toFixed(2)}`,'var(--mint)');
+}
+function expClick(id){ showToast('Expense details coming soon','var(--az)'); }
+document.getElementById('exp-filter')?.addEventListener('change', e => renderExpenses(e.target.value));
+
+// ── Plans ────────────────────────────────────────────────────────────────────
+function renderPlans() {
+  const list = document.getElementById('plan-list');
+  if(!list) return;
+  list.innerHTML = plans.map(p => {
+    const pct = Math.min(100, Math.round(p.saved/p.target*100));
+    const monthsLeft = Math.ceil((p.target-p.saved)/p.monthly);
+    const stateClass = p.done ? 'done' : p.active ? 'active' : '';
+    const icoClass   = p.done ? 'done-ico' : p.active ? 'act-ico' : 'fut-ico';
+    return `<div class="milestone ${stateClass}">
+      <div class="ms-ico ${icoClass}">${p.icon}</div>
+      <div class="ms-info">
+        <div class="ms-name">${p.name}</div>
+        <div class="ms-date">${p.done ? '✓ Completed' : p.active ? `Active · ~${monthsLeft} months left` : `Queued · ~${monthsLeft} months from now`}</div>
+      </div>
+      <div class="ms-bar-wrap">
+        <div class="ms-bar-track"><div class="ms-bar-fill" style="width:${pct}%;background:${p.done?'var(--mint)':p.active?'var(--gold)':p.color};"></div></div>
+        <div class="ms-pct">${pct}% · $${p.saved.toLocaleString()} saved</div>
+      </div>
+      <div class="ms-amount ${p.done?'done':p.active?'act':''}">$${p.target.toLocaleString()}</div>
+    </div>`;
+  }).join('');
+
+  // Dash preview
+  const dp = document.getElementById('dash-plans-preview');
+  if(dp) dp.innerHTML = plans.slice(0,3).map(p => {
+    const pct = Math.min(100, Math.round(p.saved/p.target*100));
+    return `<div style="padding:9px 0;border-bottom:1px solid var(--rim);">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px;">
+        <span style="font-size:12px;font-weight:500;color:var(--t1);">${p.icon} ${p.name}</span>
+        <span style="font-size:12px;font-family:'Instrument Serif',serif;color:${p.done?'var(--mint)':p.active?'var(--gold)':'var(--t3)'};">$${p.target.toLocaleString()}</span>
+      </div>
+      <div style="height:3px;background:var(--elev);border-radius:99px;overflow:hidden;"><div style="height:100%;width:${pct}%;background:${p.color};border-radius:99px;"></div></div>
+      <div style="font-size:10px;color:var(--t3);margin-top:3px;">${pct}% saved</div>
+    </div>`;
+  }).join('');
+}
+function openAddPlan(){ showToast('Plan editor coming soon','var(--gold)'); }
+
+// ── Simulator ────────────────────────────────────────────────────────────────
+function updateSim() {
+  const save = parseFloat(document.getElementById('sim-save').value)||210;
+  const target = parseFloat(document.getElementById('sim-target').value)||1699;
+  const rate = parseFloat(document.getElementById('sim-rate').value)||4.5;
+  const months = Math.ceil(target/save);
+  const withInterest = target / (save * (1 + rate/1200));
+  const totalInterest = save * months * (rate/1200) * months / 2;
+  document.getElementById('sim-result').innerHTML = `
+    <div style="text-align:center;">
+      <div style="font-size:10px;color:var(--t3);letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px;">Months to goal</div>
+      <div style="font-family:'Instrument Serif',serif;font-size:32px;color:var(--mint);">${months}</div>
+      <div style="font-size:11px;color:var(--t3);">at $${save}/mo</div>
+    </div>
+    <div style="text-align:center;border-left:1px solid var(--rim);border-right:1px solid var(--rim);">
+      <div style="font-size:10px;color:var(--t3);letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px;">Interest earned</div>
+      <div style="font-family:'Instrument Serif',serif;font-size:32px;color:var(--gold);">$${totalInterest.toFixed(0)}</div>
+      <div style="font-size:11px;color:var(--t3);">at ${rate}% p.a.</div>
+    </div>
+    <div style="text-align:center;">
+      <div style="font-size:10px;color:var(--t3);letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px;">Ready by</div>
+      <div style="font-family:'Instrument Serif',serif;font-size:24px;color:var(--az);">${getTargetDate(months)}</div>
+      <div style="font-size:11px;color:var(--t3);">estimated</div>
+    </div>`;
+}
+function getTargetDate(months) {
+  const d = new Date('2026-04-08');
+  d.setMonth(d.getMonth()+months);
+  return d.toLocaleDateString('en-AU',{month:'short',year:'numeric'});
+}
+
+// ── Wishlist ─────────────────────────────────────────────────────────────────
+function renderWishlist() {
+  const el = document.getElementById('rp-wishlist');
+  if(!el) return;
+  el.innerHTML = wishlist.map(w => {
+    const vc = {'WAIT':'vb-w','REJECT':'vb-r','BUY':'vb-b'}[w.verdict]||'vb-w';
+    const timerStr = w.secs>0 ? formatSecs(w.secs) : 'Expired';
+    return `<div class="wi">
+      <div class="wi-ico">${w.icon}</div>
+      <div class="wi-inf">
+        <div class="wi-name">${w.name}</div>
+        <div class="wi-timer ${w.verdict==='REJECT'?'':''}">
+          ${w.verdict==='REJECT' ? '<span style="color:var(--red);">Rejected</span>' : '⏱ '+timerStr}
+        </div>
+      </div>
+      <div class="wi-r">
+        <div class="wi-p">$${w.price.toLocaleString()}</div>
+        <span class="vbadge ${vc}">${w.verdict}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+function formatSecs(s) {
+  const d=Math.floor(s/86400),h=Math.floor((s%86400)/3600),m=Math.floor((s%3600)/60),sec=s%60;
+  return d>0?`${d}d ${h}h ${m}m ${sec}s`:`${h}h ${m}m ${sec}s`;
+}
+setInterval(() => {
+  wishlist.forEach(w=>{ if(w.secs>0) w.secs--; });
+  renderWishlist();
+}, 1000);
+
+// ── Right Panel interactivity ─────────────────────────────────────────────────
+function selMethod(el) {
+  document.querySelectorAll('.mb').forEach(b=>b.classList.remove('on'));
+  el.classList.add('on');
+  updateDelay();
+}
+function selCat(el) {
+  document.querySelectorAll('.cp').forEach(p=>p.classList.remove('on'));
+  el.classList.add('on');
+}
+function updateDelay() {
+  const price = parseFloat(document.getElementById('rp-price')?.value)||0;
+  const method = document.querySelector('.mb.on .ml')?.textContent?.trim()||'Cash';
+  let d = 'No delay';
+  if(price>=800) d='7-day wait';
+  else if(price>=200) d='3-day wait';
+  else if(price>=50) d='24-hour wait';
+  const dv = document.getElementById('delay-val');
+  const ds = document.getElementById('delay-sub');
+  if(dv) dv.textContent = d;
+  if(ds) ds.textContent = `Based on $${price} via ${method}`;
+}
+function analyseClick(btn) {
+  const orig = btn.innerHTML;
+  btn.innerHTML = '⚡ Analysing…';
+  btn.style.opacity='.7';
+  setTimeout(()=>{
+    btn.innerHTML='⏳ WAIT — 3-day period applied';
+    btn.style.background='linear-gradient(135deg,#f5c542,#ffb347)';
+    showToast('Decision: WAIT · 3-day cooling period applied','var(--amb)');
+    setTimeout(()=>{ btn.innerHTML=orig; btn.style.background=''; btn.style.opacity=''; }, 3000);
+  },1200);
+}
+
+// ── Toast ────────────────────────────────────────────────────────────────────
+function showToast(msg, color='var(--mint)') {
+  const t=document.getElementById('toast');
+  const d=document.getElementById('toast-dot');
+  const m=document.getElementById('toast-msg');
+  d.style.background=color; m.textContent=msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 3000);
+}
+
+// ── Canvas Charts ─────────────────────────────────────────────────────────────
+function getCSS(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+
+function drawLineChart() {
+  const canvas = document.getElementById('lineChart');
+  if(!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W=canvas.width, H=canvas.height;
+  const data = [42,88,23,145,67,0,95,53,62,159,12,88,62,95];
+  const labels = ['Mar 26','27','28','29','30','31','Apr 1','2','3','4','5','6','7','8'];
+  const max = Math.max(...data)*1.2||1;
+  const pad = {l:36,r:16,t:12,b:28};
+  const cw=W-pad.l-pad.r, ch=H-pad.t-pad.b;
+
+  ctx.clearRect(0,0,W,H);
+
+  // Grid lines
+  ctx.strokeStyle='#1b1b2e'; ctx.lineWidth=1;
+  [0,.25,.5,.75,1].forEach(f=>{
+    const y=pad.t+ch*(1-f);
+    ctx.beginPath(); ctx.moveTo(pad.l,y); ctx.lineTo(W-pad.r,y); ctx.stroke();
+    ctx.fillStyle='#55556a'; ctx.font='9px Geist Mono,monospace';
+    ctx.fillText('$'+Math.round(max*f),2,y+3);
+  });
+
+  // Points
+  const pts = data.map((v,i)=>({ x:pad.l+i*(cw/(data.length-1)), y:pad.t+ch*(1-v/max) }));
+
+  // Gradient fill
+  const grad = ctx.createLinearGradient(0,pad.t,0,pad.t+ch);
+  grad.addColorStop(0,'rgba(61,255,192,.18)'); grad.addColorStop(1,'rgba(61,255,192,.01)');
+  ctx.beginPath(); ctx.moveTo(pts[0].x,pts[0].y);
+  pts.forEach((p,i)=>{ if(i>0){ const pp=pts[i-1]; ctx.bezierCurveTo((pp.x+p.x)/2,pp.y,(pp.x+p.x)/2,p.y,p.x,p.y); }});
+  ctx.lineTo(pts[pts.length-1].x,pad.t+ch); ctx.lineTo(pts[0].x,pad.t+ch); ctx.closePath();
+  ctx.fillStyle=grad; ctx.fill();
+
+  // Line
+  ctx.beginPath(); ctx.moveTo(pts[0].x,pts[0].y);
+  pts.forEach((p,i)=>{ if(i>0){ const pp=pts[i-1]; ctx.bezierCurveTo((pp.x+p.x)/2,pp.y,(pp.x+p.x)/2,p.y,p.x,p.y); }});
+  ctx.strokeStyle='#3dffc0'; ctx.lineWidth=2; ctx.stroke();
+
+  // Dots
+  pts.forEach((p,i)=>{
+    ctx.beginPath(); ctx.arc(p.x,p.y,3,0,Math.PI*2);
+    ctx.fillStyle='#3dffc0'; ctx.fill();
+    ctx.fillStyle='#07070f'; ctx.beginPath(); ctx.arc(p.x,p.y,1.5,0,Math.PI*2); ctx.fill();
+  });
+
+  // X labels (every 2)
+  ctx.fillStyle='#55556a'; ctx.font='9px Geist,sans-serif';
+  labels.forEach((l,i)=>{ if(i%2===0) ctx.fillText(l,pts[i].x-10,H-4); });
+
+  // Current day highlight
+  const last = pts[pts.length-1];
+  ctx.beginPath(); ctx.arc(last.x,last.y,5,0,Math.PI*2);
+  ctx.strokeStyle='#3dffc0'; ctx.lineWidth=1.5; ctx.stroke();
+  ctx.fillStyle='rgba(61,255,192,.25)'; ctx.fill();
+}
+
+function drawDonutChart() {
+  const canvas = document.getElementById('donutChart');
+  if(!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W=canvas.width, H=canvas.height;
+  const cx=W/2, cy=H/2, r=68, inner=46;
+  const slices = [
+    {val:1800,color:'#ff4b6e'},{val:320,color:'#ffb347'},{val:145,color:'#5b9cf6'},
+    {val:210,color:'#a78bfa'},{val:95,color:'#3dffc0'}
+  ];
+  const total = slices.reduce((s,x)=>s+x.val,0);
+  let angle=-Math.PI/2;
+  ctx.clearRect(0,0,W,H);
+  slices.forEach(s=>{
+    const sweep=s.val/total*Math.PI*2;
+    ctx.beginPath(); ctx.moveTo(cx,cy); ctx.arc(cx,cy,r,angle,angle+sweep); ctx.closePath();
+    ctx.fillStyle=s.color; ctx.fill();
+    angle+=sweep;
+  });
+  // Hole
+  ctx.beginPath(); ctx.arc(cx,cy,inner,0,Math.PI*2);
+  ctx.fillStyle='#151526'; ctx.fill();
+  // Center text
+  ctx.fillStyle='#eeeef8'; ctx.font='bold 14px Instrument Serif,serif'; ctx.textAlign='center';
+  ctx.fillText('$2,570',cx,cy+3);
+  ctx.fillStyle='#55556a'; ctx.font='9px Geist,sans-serif';
+  ctx.fillText('total',cx,cy+15);
+}
+
+function drawSavingsChart() {
+  const canvas = document.getElementById('savingsChart');
+  if(!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W=canvas.width, H=canvas.height;
+  const months=['Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb','Mar'];
+  const savings=[3200,3410,3620,3830,4040,4250,4460,4670,4880,5090,5300,5510];
+  const targets=[
+    {name:'MacBook',month:7,val:1699,color:'#c9a96e'},
+    {name:'Japan Trip',month:11,val:4000,color:'#5b9cf6'},
+  ];
+  const max=6000; const pad={l:44,r:16,t:16,b:28};
+  const cw=W-pad.l-pad.r, ch=H-pad.t-pad.b;
+
+  ctx.clearRect(0,0,W,H);
+
+  // Grid
+  ctx.strokeStyle='#1b1b2e'; ctx.lineWidth=1;
+  [0,1500,3000,4500,6000].forEach(v=>{
+    const y=pad.t+ch*(1-v/max);
+    ctx.beginPath(); ctx.moveTo(pad.l,y); ctx.lineTo(W-pad.r,y); ctx.stroke();
+    ctx.fillStyle='#55556a'; ctx.font='9px Geist Mono,monospace'; ctx.textAlign='right';
+    ctx.fillText('$'+v.toLocaleString(),pad.l-4,y+3);
+  });
+
+  const pts = savings.map((v,i)=>({ x:pad.l+i*(cw/(savings.length-1)), y:pad.t+ch*(1-v/max) }));
+
+  // Area
+  const g=ctx.createLinearGradient(0,pad.t,0,pad.t+ch);
+  g.addColorStop(0,'rgba(91,156,246,.22)'); g.addColorStop(1,'rgba(91,156,246,.02)');
+  ctx.beginPath(); ctx.moveTo(pts[0].x,pts[0].y);
+  pts.forEach((p,i)=>{ if(i>0){const pp=pts[i-1];ctx.bezierCurveTo((pp.x+p.x)/2,pp.y,(pp.x+p.x)/2,p.y,p.x,p.y);}});
+  ctx.lineTo(pts[pts.length-1].x,pad.t+ch); ctx.lineTo(pts[0].x,pad.t+ch); ctx.closePath();
+  ctx.fillStyle=g; ctx.fill();
+
+  // Line
+  ctx.beginPath(); ctx.moveTo(pts[0].x,pts[0].y);
+  pts.forEach((p,i)=>{ if(i>0){const pp=pts[i-1];ctx.bezierCurveTo((pp.x+p.x)/2,pp.y,(pp.x+p.x)/2,p.y,p.x,p.y);}});
+  ctx.strokeStyle='#5b9cf6'; ctx.lineWidth=2; ctx.stroke();
+
+  // Target lines
+  targets.forEach(t=>{
+    const ty = pad.t+ch*(1-t.val/max);
+    ctx.setLineDash([4,4]);
+    ctx.strokeStyle=t.color; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(pad.l,ty); ctx.lineTo(W-pad.r,ty); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle=t.color; ctx.textAlign='left'; ctx.font='10px Geist,sans-serif';
+    ctx.fillText(t.name+' $'+t.val.toLocaleString(),pad.l+4,ty-5);
+    // Drop marker
+    const mx=pts[t.month]?.x||0;
+    ctx.beginPath(); ctx.moveTo(mx,pad.t); ctx.lineTo(mx,pad.t+ch);
+    ctx.strokeStyle=t.color+'44'; ctx.lineWidth=1; ctx.stroke();
+    ctx.beginPath(); ctx.arc(mx,pts[t.month].y,5,0,Math.PI*2);
+    ctx.fillStyle=t.color; ctx.fill();
+    ctx.fillStyle='#07070f'; ctx.beginPath(); ctx.arc(mx,pts[t.month].y,2,0,Math.PI*2); ctx.fill();
+  });
+
+  // X labels
+  ctx.fillStyle='#55556a'; ctx.textAlign='center'; ctx.font='9px Geist,sans-serif';
+  months.forEach((m,i)=>{ ctx.fillText(m,pts[i].x,H-4); });
+
+  // Points
+  pts.forEach(p=>{
+    ctx.beginPath(); ctx.arc(p.x,p.y,2.5,0,Math.PI*2);
+    ctx.fillStyle='#5b9cf6'; ctx.fill();
+  });
+}
+
+// ── Init ─────────────────────────────────────────────────────────────────────
+window.addEventListener('load',()=>{
+  showView('dashboard');
+  renderExpenses();
+  renderPlans();
+  renderWishlist();
+  updateSim();
+  setTimeout(()=>{ drawLineChart(); drawDonutChart(); drawSavingsChart(); },100);
+});
+</script>
+</body>
+</html>
